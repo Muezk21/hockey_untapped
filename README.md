@@ -64,10 +64,10 @@ A carry-in is the timing anchor for the shot classification. Do not record dump-
 |---|---|
 | `3` | DZ → OZ Transition Completed |
 | `4` | Stretch Pass → OZ Possession |
-| `1` | DZ Blueline Play Shut Down |
-| `2` | D-Man Aggressive Gap Close |
-| `=` | OZ Turnover Forced |
-| `A` | Activated D-Man (OZ) |
+| `1` | Entry Denial |
+| `2` | D-Man Gap Close |
+| `=` | Forced OZ Turnover |
+| `A` | Activated Defenseman (OZ) |
 | `L` | Lost Possession |
 
 The transition and stretch-pass events are separate observations; neither is itself a zone entry and neither starts the shot-timing clock. The gap-close event is also an observation, not a carry-in.
