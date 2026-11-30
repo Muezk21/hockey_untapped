@@ -1,7 +1,7 @@
 """
 dman_impact.py
 
-Question: do 'Activated D-Man (OZ)' events actually go with more scoring chances,
+Question: do 'Activated Defenseman (OZ)' events actually go with more scoring chances,
 or does the current number (21.6% of D-man possessions vs 18.7% of all possessions)
 just reflect how possessions and your S marks work?
 
@@ -17,9 +17,9 @@ BASE_DIR = r"C:\Users\khanm\OneDrive\Projects\stat_tracker"
 MASTER_FILE = os.path.join(BASE_DIR, "master_dataset.csv")
 TEAM = "Ducks"
 
-A_EVENT = "Activated D-Man (OZ)"
-OZ_EVENTS = ["OZ Turnover Forced", "DZ → OZ Transition Completed", "Stretch Pass → OZ Possession"]
-OTHER_EVENTS = ["D-Man Aggressive Gap Close", "DZ Blueline Play Shut Down"]
+A_EVENT = "Activated Defenseman (OZ)"
+OZ_EVENTS = ["Forced OZ Turnover", "DZ → OZ Transition Completed", "Stretch Pass → OZ Possession"]
+OTHER_EVENTS = ["D-Man Gap Close", "Entry Denial"]
 WINDOWS = [10, 20]
 N_BOOT = 3000
 rng = np.random.default_rng(7)
@@ -81,10 +81,10 @@ n_A = int((df["Event"] == A_EVENT).sum())
 print("=" * 72)
 print("ACTIVATED D-MAN: DOES IT REALLY GO WITH MORE SCORING CHANCES?")
 print("=" * 72)
-print(f"{TEAM}: {n_games} games, {len(df)} events, {n_A} Activated D-Man events, "
+print(f"{TEAM}: {n_games} games, {len(df)} events, {n_A} Activated Defenseman events, "
       f"{int(df['is_chance'].sum())} rows marked as scoring chances\n")
 if n_A == 0:
-    raise SystemExit("No Activated D-Man events found.")
+    raise SystemExit("No Activated Defenseman events found.")
 
 # ---------- possession table ----------
 
@@ -227,7 +227,7 @@ print("\n" + "-" * 72)
 print("CHECK 5: how much of the D-man 'impact' is S marked on the D-man row itself?")
 print("-" * 72)
 a_any = a_rows[a_rows["any_10"]]
-print(f"  Activated D-Man events with a chance within 10s: {len(a_any)} of {len(a_rows)}")
+print(f"  Activated Defenseman events with a chance within 10s: {len(a_any)} of {len(a_rows)}")
 print(f"    ...of those, S is on the D-man row itself:      {int(a_any['self_S'].sum())}")
 print(f"    ...chance only on a later row:                  {int((~a_any['self_S']).sum())}")
 oz_any = oz[oz["any_10"]]
