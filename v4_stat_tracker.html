@@ -93,10 +93,10 @@
     <b>Events:</b>
     <button class="keybtn" onclick="logManual('DZ → OZ Transition Completed')"><b>3</b> Transition Completed</button>
     <button class="keybtn" onclick="logManual('Stretch Pass → OZ Possession')"><b>4</b> Stretch Pass to OZ Possession</button>
-    <button class="keybtn" onclick="logManual('DZ Blueline Play Shut Down')"><b>1</b> DZ Blueline Play Shut Down</button>
-    <button class="keybtn" onclick="logManual('D-Man Aggressive Gap Close')"><b>2</b> Gap Close</button>
-    <button class="keybtn" onclick="logManual('OZ Turnover Forced')"><b>=</b> OZ Turnover Forced</button>
-    <button class="keybtn" onclick="logManual('Activated D-Man (OZ)')"><b>A</b> Activated D-Man</button>
+    <button class="keybtn" onclick="logManual('Entry Denial')"><b>1</b> Entry Denial</button>
+    <button class="keybtn" onclick="logManual('D-Man Gap Close')"><b>2</b> Gap Close</button>
+    <button class="keybtn" onclick="logManual('Forced OZ Turnover')"><b>=</b> Forced OZ Turnover</button>
+    <button class="keybtn" onclick="logManual('Activated Defenseman (OZ)')"><b>A</b> Activated Defenseman</button>
     <button class="keybtn" onclick="logManual('Lost Possession')"><b>L</b> Lost Possession</button>
   </div>
   <div style="margin-top:8px">
@@ -169,7 +169,7 @@
     <div class="small" style="line-height:1.6;margin-top:8px">
       <b>Zone entry:</b> <b>I</b> Carry-in — record only when Anaheim carries the puck across the offensive blue line. The route that created the opportunity (transition, stretch pass, regroup, etc.) is not the zone entry itself.<br>
       <b>Separate manual events:</b> <b>3</b> DZ → OZ Transition Completed · <b>4</b> Stretch Pass → OZ Possession<br>
-      <b>Events:</b> <b>1</b> DZ Blueline Play Shut Down · <b>2</b> D-Man Aggressive Gap Close · <b>=</b> OZ Turnover Forced · <b>A</b> Activated D-Man (OZ) · <b>L</b> Lost Possession<br>
+      <b>Events:</b> <b>1</b> Entry Denial · <b>2</b> D-Man Gap Close · <b>=</b> Forced OZ Turnover · <b>A</b> Activated Defenseman (OZ) · <b>L</b> Lost Possession<br>
       <b>Mark the last event you logged:</b> <b>S</b> scoring chance · <b>P</b> penalty drawn · <b>G</b> led to goal · <b>Backspace</b> undo<br>
       <b>With a shot selected:</b> <b>C</b> scoring chance · <b>8</b> 2nd chance · <b>9</b> 3rd+ chance · <b>0</b> traffic · <b>-</b> low-value · <b>↑ ↓</b> previous / next shot · <b>Esc</b> deselect<br>
       <hr style="border-color:#333">
@@ -192,10 +192,10 @@ const ENTRY_TYPE = { "Carry-in": "Controlled carry across offensive blue line" }
 const EVENT_KEYS = {
   "3": "DZ → OZ Transition Completed",
   "4": "Stretch Pass → OZ Possession",
-  "1": "DZ Blueline Play Shut Down",
-  "2": "D-Man Aggressive Gap Close",
-  "=": "OZ Turnover Forced",
-  "a": "Activated D-Man (OZ)",
+  "1": "Entry Denial",
+  "2": "D-Man Gap Close",
+  "=": "Forced OZ Turnover",
+  "a": "Activated Defenseman (OZ)",
   "l": "Lost Possession"
 };
 const SHOT_RESULT = { "goal":"Goal", "shot-on-goal":"Save", "missed-shot":"Miss", "blocked-shot":"Blocked" };
@@ -524,7 +524,7 @@ function reclassify() {
   });
   entries.filter(x => x.team === team).forEach(x => items.push({ k: x.key, prio: 0, ord: x.uid, src: "entry", e: x }));
   manual.filter(x => x.team === team).forEach(x => {
-    const starts = x.event === "OZ Turnover Forced" || x.event === "DZ Blueline Play Shut Down";
+    const starts = x.event === "Forced OZ Turnover" || x.event === "Entry Denial";
     items.push({ k: x.key, prio: x.event === "Lost Possession" ? 2 : (starts ? 0 : 3), ord: x.uid, src: "manual", e: x });
   });
   items.sort((a, b) => a.k - b.k || a.prio - b.prio || a.ord - b.ord);
@@ -574,7 +574,7 @@ function reclassify() {
       }
       e.possessionId = poss ? poss.id : ""; e.entryId = poss ? poss.entryId : "";
     } else {
-      if (e.event === "OZ Turnover Forced" || e.event === "DZ Blueline Play Shut Down") {
+      if (e.event === "Forced OZ Turnover" || e.event === "Entry Denial") {
         poss = { id: game.id + "-" + (++possessionSerial), pn: e.pn, startElapsed: e.elapsed, startClock: e.clock, startType: e.event,
                  entry: null, entryClock: "", entryType: "", entryId: "", used: false };
         e.possessionId = poss.id;
