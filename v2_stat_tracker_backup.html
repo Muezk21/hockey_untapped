@@ -161,8 +161,8 @@
       Hotkey Legend (click to expand)
     </summary>
     <div style="font-size:12px; margin-top:8px; line-height:1.4;">
-      <b>1</b> – DZ Blueline Play Shut Down<br>
-      <b>2</b> – D-Man Aggressive Gap Close<br>
+      <b>1</b> – Entry Denial<br>
+      <b>2</b> – D-Man Gap Close<br>
       <b>3</b> – DZ → OZ Transition Completed<br>
       <b>4</b> – Stretch Pass → OZ Possession<br>
       <b>5</b> – Rush Shot (&lt;5s after entry)<br>
@@ -173,8 +173,8 @@
       <b>9</b> – 3rd+ Scoring Chance (Same Possession)<br>
       <b>0</b> – Shot With Traffic<br>
       <b>-</b> – Low-Value Shot<br>
-      <b>=</b> – OZ Turnover Forced<br>
-      <b>A</b> – Activated D-Man (OZ)<br>
+      <b>=</b> – Forced OZ Turnover<br>
+      <b>A</b> – Activated Defenseman (OZ)<br>
       <b>L</b> – Lost Possession (NEW!)<br>
       <hr style="border-color: #444; margin: 8px 0;">
       <b>S</b> – Mark LAST Event as Scoring Chance<br>
@@ -224,8 +224,8 @@ function updateTeamColor() {
 updateTeamColor();
 
 const eventMap = {
-  "1": "DZ Blueline Play Shut Down",
-  "2": "D-Man Aggressive Gap Close",
+  "1": "Entry Denial",
+  "2": "D-Man Gap Close",
   "3": "DZ → OZ Transition Completed",
   "4": "Stretch Pass → OZ Possession",
   "5": "Rush Shot (<5s After Zone Entry)",
@@ -235,8 +235,8 @@ const eventMap = {
   "9": "3rd+ Scoring Chance (Same Possession)",
   "0": "Shot With Traffic",
   "-": "Low-Value Shot",
-  "=": "OZ Turnover Forced",
-  "a": "Activated D-Man (OZ)",
+  "=": "Forced OZ Turnover",
+  "a": "Activated Defenseman (OZ)",
   "l": "Lost Possession"  // 🔥 NEW EVENT
 };
 
