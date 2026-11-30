@@ -27,7 +27,7 @@ FOLLOWUP_LABELS = {
     "3rd+ Scoring Chance (Same Possession)": "3rd+ chance",
 }
 DESCRIPTORS = {"Shot With Traffic": "Traffic", "Low-Value Shot": "Low-Value"}
-POSSESSION_STARTS = {"OZ Turnover Forced", "DZ Blueline Play Shut Down"}
+POSSESSION_STARTS = {"Forced OZ Turnover", "Entry Denial"}
 GAP_WINDOW = 10
 RNG = random.Random(20261127)
 
@@ -175,9 +175,9 @@ def gap_close_matches(all_events):
             "chance": yes(r.get("Is_Scoring_Chance", "NO")),
             "led_to_goal": yes(r.get("Led_To_Goal", "NO")),
         }
-        if event == "D-Man Aggressive Gap Close":
+        if event == "D-Man Gap Close":
             gaps.append(item)
-        elif event == "OZ Turnover Forced":
+        elif event == "Forced OZ Turnover":
             turnovers.append(item)
     gaps.sort(key=lambda x: (x["game_id"], x["period"], x["elapsed"]))
     turnovers.sort(key=lambda x: (x["game_id"], x["period"], x["elapsed"]))
@@ -293,9 +293,9 @@ def analyze_v4_exports(exports):
             group_shots = group[group["Event_Type"].astype(str) == "Shot"]
             has_entry = ((group["Event_Type"].astype(str) == "Zone Entry") &
                          (group["Event"].astype(str) == "Carry-in")).any()
-            has_turnover = (group["Event"].astype(str) == "OZ Turnover Forced").any()
-            has_activation = (group["Event"].astype(str) == "Activated D-Man (OZ)").any()
-            has_gap = group["Event"].astype(str).isin(["D-Man Gap Close", "D-Man Aggressive Gap Close"]).any()
+            has_turnover = (group["Event"].astype(str) == "Forced OZ Turnover").any()
+            has_activation = (group["Event"].astype(str) == "Activated Defenseman (OZ)").any()
+            has_gap = group["Event"].astype(str).eq("D-Man Gap Close").any()
             chance = group["Is_Scoring_Chance"].map(yes).any()
             if "Second_Chance" in group:
                 chance = chance or group["Second_Chance"].map(yes).any()
@@ -310,8 +310,8 @@ def analyze_v4_exports(exports):
             })
 
         if "Elapsed_Seconds" in ducks.columns:
-            gap_events = ducks[ducks["Event"].astype(str).isin(["D-Man Gap Close", "D-Man Aggressive Gap Close"])]
-            turnover_events = ducks[ducks["Event"].astype(str) == "OZ Turnover Forced"]
+            gap_events = ducks[ducks["Event"].astype(str).eq("D-Man Gap Close")]
+            turnover_events = ducks[ducks["Event"].astype(str) == "Forced OZ Turnover"]
             used = set()
             for _, gap in gap_events.iterrows():
                 try:
@@ -387,9 +387,9 @@ def main():
         print("  NOTE: Led_To_Goal is an attribution tag, not a goal counter.")
 
         event_summary = []
-        for name in ["OZ Turnover Forced", "D-Man Aggressive Gap Close",
-                     "Activated D-Man (OZ)", "DZ → OZ Transition Completed",
-                     "Stretch Pass → OZ Possession", "DZ Blueline Play Shut Down"]:
+        for name in ["Forced OZ Turnover", "D-Man Gap Close",
+                     "Activated Defenseman (OZ)", "DZ → OZ Transition Completed",
+                     "Stretch Pass → OZ Possession", "Entry Denial"]:
             subset = events[events["event"] == name]
             event_summary.append({
                 "Event": name, "Count": len(subset),
@@ -397,8 +397,8 @@ def main():
                 "Led_To_Goal_Tags_On_Event": int(subset["led_to_goal_flag"].sum()),
             })
 
-        turnover_n = int((events["event"] == "OZ Turnover Forced").sum())
-        turnover_chance_flags = int(events.loc[events["event"] == "OZ Turnover Forced", "chance_flag"].sum())
+        turnover_n = int((events["event"] == "Forced OZ Turnover").sum())
+        turnover_chance_flags = int(events.loc[events["event"] == "Forced OZ Turnover", "chance_flag"].sum())
         gaps, turnovers, matches = gap_close_matches(all_events)
         print(f"\n  Turnover events: {turnover_n}")
         print(f"  Chance flag placed directly on turnover event: {rate_text(turnover_chance_flags, turnover_n)}")
