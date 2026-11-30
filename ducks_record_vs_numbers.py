@@ -37,7 +37,7 @@ METRICS = [
     ("shots", "Shots tracked"),
     ("quick_shot_share", "Rush+Early share of shots"),
     ("chances_marked", "Events marked S"),
-    ("dman_acts", "Activated D-Man"),
+    ("dman_acts", "Activated Defenseman"),
     ("dman_chance_rate", "D-Man -> chance rate"),
     ("gap_closes", "Gap closes"),
     ("goals_led", "Events marked G"),
@@ -183,9 +183,9 @@ def game_metrics(path):
     def yes(r, col):
         return (r.get(col) or "").strip().upper() == "YES"
 
-    turnovers = [r for r in rows if ev(r) == "OZ Turnover Forced"]
+    turnovers = [r for r in rows if ev(r) == "Forced OZ Turnover"]
     n_shots = unique_shot_count(rows)
-    dman = [r for r in rows if ev(r) == "Activated D-Man (OZ)"]
+    dman = [r for r in rows if ev(r) == "Activated Defenseman (OZ)"]
     rush = sum("Rush Shot" in ev(r) for r in rows)
     early = sum("Early Possession" in ev(r) for r in rows)
     to_ch = sum(yes(r, "Is_Scoring_Chance") for r in turnovers)
@@ -205,7 +205,7 @@ def game_metrics(path):
         "chances_marked": sum(yes(r, "Is_Scoring_Chance") or "Scoring Chance" in ev(r) for r in rows),
         "dman_acts": len(dman),
         "dman_chance_rate": ratio(dm_ch, len(dman)),
-        "gap_closes": sum(ev(r) == "D-Man Aggressive Gap Close" for r in rows),
+        "gap_closes": sum(ev(r) == "D-Man Gap Close" for r in rows),
         "goals_led": sum(yes(r, "Led_To_Goal") for r in rows),
         "penalties_drawn": sum(yes(r, "Penalty_Drawn") for r in rows),
     }
