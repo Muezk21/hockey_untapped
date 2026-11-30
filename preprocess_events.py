@@ -21,8 +21,8 @@ RAW_FOLDERS = {
 # POSSESSION_END:   Lost Possession (L)
 # SHOT:             any shot event
 EVENT_MAP = {
-    "DZ Blueline Play Shut Down": "POSSESSION_START",
-    "OZ Turnover Forced": "POSSESSION_START",
+    "Entry Denial": "POSSESSION_START",
+    "Forced OZ Turnover": "POSSESSION_START",
     "DZ → OZ Transition Completed": "ENTRY",
     "Stretch Pass → OZ Possession": "ENTRY",
     "Lost Possession": "POSSESSION_END",
@@ -59,8 +59,8 @@ DESCRIPTORS = {
 # Events that are real but are not possession starts, entries, ends, or shots.
 # Anything NOT in EVENT_MAP and NOT in this set triggers a warning.
 KNOWN_OTHER_EVENTS = {
-    "Activated D-Man (OZ)",
-    "D-Man Aggressive Gap Close",
+    "Activated Defenseman (OZ)",
+    "D-Man Gap Close",
 }
 
 FLAG_COLUMNS = ["Is_Scoring_Chance", "Penalty_Drawn", "Led_To_Goal"]
