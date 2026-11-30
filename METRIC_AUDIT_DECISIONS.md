@@ -19,7 +19,7 @@ This review separates the legacy manual cohort from V4 carry-in-linked data. Do 
 |---|---|
 | Forced turnover → advantage | Do not create 267 synthetic possessions from 267 events. Use only actual tracker-linked `Possession_ID` sequences; report chance and goal outcomes separately. Keep legacy turnover event counts and direct event flags only. |
 | Turnover advantage vs non-turnover | Do not compare unmatched legacy event flags. Build a V4 comparison cohort with consistent tracked-sequence rules and report group sizes and game coverage. |
-| Activated D-Man outcome | Attribute outcomes only to the same tracked sequence. Report descriptive association, not causal impact. |
+| Activated Defenseman outcome | Attribute outcomes only to the same tracked sequence. Report descriptive association, not causal impact. |
 | Gap Close → turnover within 10s | Keep as a temporal association with one-to-one matching and period/game checks. Do not call it a caused turnover. Prefer a linked event sequence when available. |
 | Possession chance rate | Rename to tracked-sequence chance rate until all possession starts/ends are modeled. Denominator is tracked sequences, not every true NHL possession. |
 | Second-chance follow-up within 20s | Use tagged second-chance shots as numerator/denominator; do not use a 20-second follow-up window as a proxy for rebound chance quality. |
