@@ -33,8 +33,8 @@ DEFAULT_CONFIGS = {
 
 # Event hotkeys mapping
 EVENT_MAP = {
-    "1": "DZ Blueline Play Shut Down",
-    "2": "D-Man Aggressive Gap Close",
+    "1": "Entry Denial",
+    "2": "D-Man Gap Close",
     "3": "DZ → OZ Transition Completed",
     "4": "Stretch Pass → OZ Possession",
     "5": "Rush Shot (<5s After Zone Entry)",
@@ -45,8 +45,8 @@ EVENT_MAP = {
     "9": "3rd+ Scoring Chance (Same Possession)",
     "0": "Shot With Traffic",
     "-": "Low-Value Shot",
-    "=": "OZ Turnover Forced",
-    "a": "Activated D-Man (OZ)",
+    "=": "Forced OZ Turnover",
+    "a": "Activated Defenseman (OZ)",
     "l": "Lost Possession"
 }
 
