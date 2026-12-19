@@ -137,6 +137,29 @@ Use the explanation under each selected shot to audit the exact entry, possessio
 
 The CSV includes source, game metadata, NHL event IDs, shot details, possession classification, seconds since entry/possession start, manual tags, rink coordinates, elapsed time, and notes explaining classifications. NHL-sourced rows are marked `NHL API`; manual rows are marked `Manual`. The export is sorted in game order.
 
+## First computer-vision prototype
+
+The first CV experiment is separate from the V4 event tracker. It tracks all visible people in a broadcast video and exports frame-level bounding boxes and approximate image-space centers. It is an initial detection/tracking baseline only: it does not yet identify teams or player names, convert image positions to rink coordinates, track the puck or sticks, or grade defensive positioning.
+
+Install the optional CV dependencies:
+
+```powershell
+py -m pip install ultralytics opencv-python
+```
+
+Run against a local game video:
+
+```powershell
+py .\cv_tracking\track_players.py "C:\path\to\game.mp4"
+```
+
+The script creates a `<video-name>_tracking` folder beside the input video containing:
+
+- `player_tracks.csv`: frame, video timestamp, temporary track ID, confidence, bounding box, and normalized image-space center.
+- `tracking_preview.mp4`: an annotated video for checking missed detections and identity switches.
+
+Start with the existing 720p broadcast footage. Review the preview before trusting the CSV. Track IDs are temporary visual identities and may switch after occlusion or camera cuts; they are not NHL player IDs. Rink calibration and team/player identification are later steps.
+
 ## Local NHL API proxy
 
 `nhl_api_server.py` uses only the Python standard library. It serves the project folder and proxies these requests to the NHL web API:
