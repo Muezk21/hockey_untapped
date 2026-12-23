@@ -156,7 +156,7 @@ py .\cv_tracking\track_players.py "C:\path\to\game.mp4"
 Before the first run on a new camera view, draw the visible ice boundary:
 
 ```powershell
-py .\\cv_tracking\\track_players.py "C:\\path\\to\\game.mp4" --draw-roi
+py .\cv_tracking\track_players.py "C:\path\to\game.mp4" --draw-roi
 ```
 
 Click around the edge of the visible ice surface (avoid the boards and stands), then press **Enter**. Use **Backspace** to undo a point, **R** to reset, or **Esc** to cancel. The polygon is saved as `rink_roi.json` in the tracking output folder. Later runs automatically reuse it. Run with `--draw-roi` again whenever the camera framing changes substantially.
