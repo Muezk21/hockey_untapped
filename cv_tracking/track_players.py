@@ -45,7 +45,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--draw-roi",
         action="store_true",
-        help="Draw and save the rink polygon from the first video frame",
+        help="Choose a representative frame, then draw and save the visible-ice polygon",
     )
     parser.add_argument(
         "--roi",
@@ -136,6 +136,48 @@ def draw_rink_roi(frame: np.ndarray) -> list[list[float]]:
     return [[x / width, y / height] for x, y in points]
 
 
+def choose_roi_frame(cap: cv2.VideoCapture, frame_count: int, fps: float) -> tuple[int, np.ndarray]:
+    """Scrub the video and choose a frame that shows the current ice/camera view."""
+    if frame_count <= 0:
+        raise SystemExit("Cannot select an ROI frame: video frame count is unavailable.")
+    window = "Choose ROI frame - scrub, then press Enter"
+    max_w, max_h = 1280, 760
+    selected = max(0, min(frame_count - 1, int(frame_count * 0.10)))
+    state = {"frame": None, "index": selected}
+
+    cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
+    cv2.createTrackbar("Frame", window, selected, frame_count - 1, lambda value: state.update(index=value))
+
+    while True:
+        index = cv2.getTrackbarPos("Frame", window)
+        if state["frame"] is None or index != state["index"]:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, index)
+            ok, frame = cap.read()
+            if not ok:
+                continue
+            state["frame"] = frame
+            state["index"] = index
+
+        frame = state["frame"]
+        height, width = frame.shape[:2]
+        scale = min(max_w / width, max_h / height, 1.0)
+        preview = cv2.resize(frame, (int(width * scale), int(height * scale)))
+        seconds = index / fps if fps > 0 else 0
+        message = f"Frame {index}/{frame_count - 1} | {seconds:.1f}s | scrub to a clear ice view; Enter selects"
+        cv2.putText(preview, message, (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (0, 0, 0), 4, cv2.LINE_AA)
+        cv2.putText(preview, message, (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.imshow(window, preview)
+        key = cv2.waitKey(30) & 0xFF
+        if key in (10, 13):
+            chosen = state["frame"].copy()
+            chosen_index = state["index"]
+            cv2.destroyWindow(window)
+            return chosen_index, chosen
+        if key == 27:
+            cv2.destroyWindow(window)
+            raise SystemExit("ROI frame selection cancelled.")
+
+
 def load_or_draw_roi(
     frame: np.ndarray, roi_path: Path, draw: bool
 ) -> Optional[np.ndarray]:
@@ -187,12 +229,22 @@ def main() -> int:
     frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
-    ok, first_frame = cap.read()
-    if not ok or width <= 0 or height <= 0:
+    if width <= 0 or height <= 0 or frame_count <= 0:
         cap.release()
-        raise SystemExit("Could not read the first frame or invalid video dimensions.")
+        raise SystemExit("Video has invalid dimensions or no readable frames.")
 
-    polygon = load_or_draw_roi(first_frame, roi_path, args.draw_roi)
+    if args.draw_roi or not roi_path.exists():
+        roi_frame_index, roi_frame = choose_roi_frame(cap, frame_count, fps)
+        polygon = load_or_draw_roi(roi_frame, roi_path, True)
+        print(f"ROI drawn using frame {roi_frame_index} ({roi_frame_index / fps if fps > 0 else 0:.1f}s).")
+    else:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        ok, first_frame = cap.read()
+        if not ok:
+            cap.release()
+            raise SystemExit("Could not read the first frame.")
+        polygon = load_or_draw_roi(first_frame, roi_path, False)
+
     cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
 
     csv_path = output_dir / "player_tracks.csv"
