@@ -153,17 +153,17 @@ Run against a local game video:
 py .\cv_tracking\track_players.py "C:\path\to\game.mp4"
 ```
 
-Before the first run on a new camera view, choose a representative frame and draw the visible ice boundary:
+The default run now uses an experimental adaptive ice-surface filter:
 
 ```powershell
-py .\cv_tracking\track_players.py "C:\path\to\game.mp4" --draw-roi
+py .\cv_tracking\track_players.py "C:\path\to\game.mp4"
 ```
 
-A frame-selection window opens first. Scrub the **Frame** slider until you find a shot showing players on the ice, then press **Enter**. Next, click around the visible ice surface (avoid the boards and stands), then press **Enter** again. Use **Backspace** to undo a point, **R** to reset, or **Esc** to cancel. The polygon is saved as `rink_roi.json` in the tracking output folder. Later runs automatically reuse it. Run with `--draw-roi` again whenever the camera framing changes substantially.
+The filter estimates visible ice independently in each frame using brightness, colour saturation, and connected image regions. It checks whether the bottom of each person-detection box (an approximation of skate/ice contact) falls on the estimated ice. The preview shades the estimated ice region green. It no longer requires a manually drawn polygon and can adapt to changing broadcast framing.
 
-The filter keeps a detection only when the bottom-centre of its bounding box (an approximation of skate/ice contact) falls inside the polygon. It also rejects implausibly large boxes. The preview draws the rink polygon and labels only retained detections. The custom ByteTrack settings use a longer 90-frame buffer to help bridge brief occlusions.
+For comparison, the legacy fixed polygon remains available with `--filter-mode roi`; use `--draw-roi` to select and draw it. To disable location filtering, use `--filter-mode none`.
 
-**Current limitation:** the polygon is fixed in image coordinates. It will not follow broadcast pans, zooms, or camera cuts, so detections from other camera views may be filtered incorrectly. This is currently a controlled test for one stable camera view, not a full-game solution. It also cannot distinguish referees from skaters because both are on the ice.
+**Important limitation:** adaptive ice segmentation is a first-pass colour/connectivity heuristic, not a trained ice-segmentation model. It may fail on close-ups, dark/poorly lit views, unusual camera angles, or frames where the ice is mostly obscured. When the mask is uncertain, detections are withheld for that frame rather than exported as valid player observations. It does not distinguish referees from skaters. The custom ByteTrack settings use a longer 90-frame buffer to help bridge brief occlusions, but track IDs remain temporary.
 
 The script creates a `<video-name>_tracking` folder beside the input video containing:
 
