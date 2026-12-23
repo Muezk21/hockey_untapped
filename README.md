@@ -153,6 +153,18 @@ Run against a local game video:
 py .\cv_tracking\track_players.py "C:\path\to\game.mp4"
 ```
 
+Before the first run on a new camera view, draw the visible ice boundary:
+
+```powershell
+py .\\cv_tracking\\track_players.py "C:\\path\\to\\game.mp4" --draw-roi
+```
+
+Click around the edge of the visible ice surface (avoid the boards and stands), then press **Enter**. Use **Backspace** to undo a point, **R** to reset, or **Esc** to cancel. The polygon is saved as `rink_roi.json` in the tracking output folder. Later runs automatically reuse it. Run with `--draw-roi` again whenever the camera framing changes substantially.
+
+The filter keeps a detection only when the bottom-centre of its bounding box (an approximation of skate/ice contact) falls inside the polygon. It also rejects implausibly large boxes. The preview draws the rink polygon and labels only retained detections. The custom ByteTrack settings use a longer 90-frame buffer to help bridge brief occlusions.
+
+**Current limitation:** the polygon is fixed for the video. It will not follow broadcast pans, zooms, or camera cuts, and it cannot distinguish referees from skaters because both are on the ice. Use a short segment with a stable camera view for this first test.
+
 The script creates a `<video-name>_tracking` folder beside the input video containing:
 
 - `player_tracks.csv`: frame, video timestamp, temporary track ID, confidence, bounding box, and normalized image-space center.
