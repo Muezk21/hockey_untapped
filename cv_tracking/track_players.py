@@ -43,6 +43,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--conf", type=float, default=0.10, help="Detection confidence")
     parser.add_argument("--device", default=None, help="Optional device, e.g. cpu or 0")
     parser.add_argument(
+        "--filter-mode", choices=["ice", "roi", "none"], default="ice",
+        help="Adaptive per-frame ice mask (default), legacy fixed ROI, or no location filter",
+    )
+    parser.add_argument(
         "--draw-roi",
         action="store_true",
         help="Choose a representative frame, then draw and save the visible-ice polygon",
@@ -201,14 +205,53 @@ def load_or_draw_roi(
     )
 
 
-def inside_rink(box: list[float], polygon: Optional[np.ndarray]) -> bool:
-    if polygon is None:
-        return True
+def build_ice_mask(frame: np.ndarray) -> tuple[np.ndarray, bool]:
+    """Estimate visible ice independently in each frame using colour and connectivity."""
+    height, width = frame.shape[:2]
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    # Bright, low-saturation pixels are a useful first-pass ice cue.
+    candidate = cv2.inRange(hsv, np.array([0, 0, 105]), np.array([180, 105, 255]))
+    yellow = cv2.inRange(hsv, np.array([15, 70, 70]), np.array([40, 255, 255]))
+    candidate[yellow > 0] = 0
+    candidate = cv2.medianBlur(candidate, 5)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    candidate = cv2.morphologyEx(candidate, cv2.MORPH_OPEN, kernel)
+    count, labels, stats, centroids = cv2.connectedComponentsWithStats(candidate, 8)
+    if count <= 1:
+        return np.zeros((height, width), dtype=np.uint8), False
+
+    # Anchor selection to the lower-middle image, where near-side ice normally appears.
+    sx, sy = width * 0.50, height * 0.82
+    best_label, best_score = 0, float("inf")
+    min_area = max(500, int(width * height * 0.008))
+    for label in range(1, count):
+        area = int(stats[label, cv2.CC_STAT_AREA])
+        cx, cy = centroids[label]
+        if area < min_area or cy < height * 0.30:
+            continue
+        distance = ((cx - sx) / width) ** 2 + ((cy - sy) / height) ** 2
+        score = distance - 0.20 * (area / (width * height))
+        if score < best_score:
+            best_score, best_label = score, label
+    if best_label == 0:
+        return np.zeros((height, width), dtype=np.uint8), False
+
+    mask = np.uint8(labels == best_label) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    mask = cv2.dilate(mask, kernel, iterations=1)
+    return mask, True
+
+
+def footpoint_on_ice(box: list[float], ice_mask: np.ndarray) -> bool:
+    """Check a small patch around the estimated skate-contact point."""
     x1, y1, x2, y2 = box
-    # The bottom-centre approximates the skater's skate/ice contact point.
-    foot_x = (x1 + x2) / 2.0
-    foot_y = y2
-    return cv2.pointPolygonTest(polygon, (float(foot_x), float(foot_y)), False) >= 0
+    height, width = ice_mask.shape[:2]
+    px = int(np.clip(round((x1 + x2) / 2.0), 0, width - 1))
+    py = int(np.clip(round(y2 - max(2, (y2 - y1) * 0.025)), 0, height - 1))
+    radius = max(2, min(8, int((x2 - x1) * 0.06)))
+    patch = ice_mask[max(0, py-radius):min(height, py+radius+1),
+                     max(0, px-radius):min(width, px+radius+1)]
+    return patch.size > 0 and float(np.count_nonzero(patch)) / patch.size >= 0.20
 
 
 def main() -> int:
@@ -233,18 +276,20 @@ def main() -> int:
         cap.release()
         raise SystemExit("Video has invalid dimensions or no readable frames.")
 
-    if args.draw_roi or not roi_path.exists():
-        roi_frame_index, roi_frame = choose_roi_frame(cap, frame_count, fps)
-        polygon = load_or_draw_roi(roi_frame, roi_path, True)
-        print(f"ROI drawn using frame {roi_frame_index} ({roi_frame_index / fps if fps > 0 else 0:.1f}s).")
-    else:
-        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-        ok, first_frame = cap.read()
-        if not ok:
-            cap.release()
-            raise SystemExit("Could not read the first frame.")
-        polygon = load_or_draw_roi(first_frame, roi_path, False)
-
+    filter_mode = "roi" if args.draw_roi else args.filter_mode
+    polygon = None
+    if filter_mode == "roi":
+        if args.draw_roi or not roi_path.exists():
+            roi_frame_index, roi_frame = choose_roi_frame(cap, frame_count, fps)
+            polygon = load_or_draw_roi(roi_frame, roi_path, True)
+            print(f"ROI drawn using frame {roi_frame_index} ({roi_frame_index / fps if fps > 0 else 0:.1f}s).")
+        else:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ok, first_frame = cap.read()
+            if not ok:
+                cap.release()
+                raise SystemExit("Could not read the first frame.")
+            polygon = load_or_draw_roi(first_frame, roi_path, False)
     cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
 
     csv_path = output_dir / "player_tracks.csv"
@@ -281,7 +326,17 @@ def main() -> int:
                 )
                 result = results[0]
                 annotated = frame.copy()
-                if polygon is not None:
+                ice_mask = None
+                ice_valid = True
+                if filter_mode == "ice":
+                    ice_mask, ice_valid = build_ice_mask(frame)
+                    if ice_valid:
+                        overlay = annotated.copy()
+                        overlay[ice_mask > 0] = (0, 100, 0)
+                        annotated = cv2.addWeighted(overlay, 0.12, annotated, 0.88, 0)
+                        contours, _ = cv2.findContours(ice_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                        cv2.drawContours(annotated, contours, -1, (0, 220, 0), 2)
+                elif filter_mode == "roi" and polygon is not None:
                     overlay = annotated.copy()
                     cv2.fillPoly(overlay, [polygon], (40, 120, 40))
                     annotated = cv2.addWeighted(overlay, 0.10, annotated, 0.90, 0)
@@ -306,8 +361,14 @@ def main() -> int:
                             continue
                         if box_area / (width * height) > args.max_box_area:
                             continue
-                        if not inside_rink([x1, y1, x2, y2], polygon):
-                            continue
+                        if filter_mode == "ice":
+                            # Uncertain segmentation means withhold detections, not export guesses.
+                            if not ice_valid or not footpoint_on_ice([x1, y1, x2, y2], ice_mask):
+                                continue
+                        elif filter_mode == "roi" and polygon is not None:
+                            xmid, yfoot = (x1 + x2) / 2.0, y2
+                            if cv2.pointPolygonTest(polygon, (float(xmid), float(yfoot)), False) < 0:
+                                continue
 
                         cx, cy = (x1 + x2) / 2.0, (y1 + y2) / 2.0
                         color = (255, 80, 0)
@@ -332,7 +393,7 @@ def main() -> int:
                         kept += 1
 
                 cv2.putText(
-                    annotated, f"Rink-filtered detections: {kept}",
+                    annotated, (f"Adaptive ice filter: {kept}" if filter_mode == "ice" and ice_valid else ("ICE MASK UNCERTAIN - detections withheld" if filter_mode == "ice" else f"{filter_mode.upper()}-filtered detections: {kept}")),
                     (20, height - 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 0), 2, cv2.LINE_AA
                 )
                 writer.write(annotated)
@@ -348,8 +409,10 @@ def main() -> int:
     print(f"Filtered track rows written: {rows_written}")
     print(f"CSV: {csv_path}")
     print(f"Preview: {preview_path}")
-    print(f"ROI: {roi_path}")
-    print("Note: ROI filtering removes off-ice detections from output; it does not classify referees.")
+    print(f"Filter mode: {filter_mode}")
+    if filter_mode == "roi":
+        print(f"ROI: {roi_path}")
+    print("Note: adaptive ice segmentation is a colour/connectivity heuristic; it does not distinguish referees from skaters.")
     return 0
 
 
