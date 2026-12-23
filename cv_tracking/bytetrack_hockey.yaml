@@ -1,0 +1,10 @@
+# ByteTrack settings tuned as a starting point for broadcast hockey footage.
+# Longer buffer helps bridge brief occlusions; it does not solve long occlusions
+# or identity changes across camera cuts.
+tracker_type: bytetrack
+track_high_thresh: 0.35
+track_low_thresh: 0.10
+new_track_thresh: 0.35
+track_buffer: 90
+match_thresh: 0.80
+fuse_score: true
