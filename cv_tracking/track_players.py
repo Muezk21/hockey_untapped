@@ -42,6 +42,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--conf", type=float, default=0.10, help="Detection confidence")
     parser.add_argument("--device", default=None, help="Optional device, e.g. cpu or 0")
+    parser.add_argument("--start-seconds", type=float, default=0.0, help="Start processing at this video time")
+    parser.add_argument("--duration-seconds", type=float, default=None, help="Process only this many seconds; outputs go to a separate sample folder")
     parser.add_argument(
         "--filter-mode", choices=["ice", "roi", "none"], default="ice",
         help="Adaptive per-frame ice mask (default), legacy fixed ROI, or no location filter",
@@ -260,7 +262,11 @@ def main() -> int:
     if not video_path.is_file():
         raise SystemExit(f"Video not found: {video_path}")
 
-    output_dir = video_path.parent / f"{video_path.stem}_tracking"
+    sample_mode = args.duration_seconds is not None
+    if args.start_seconds < 0 or (sample_mode and args.duration_seconds <= 0):
+        raise SystemExit("--start-seconds must be nonnegative and --duration-seconds must be positive.")
+    suffix = f"_tracking_sample_{int(args.start_seconds)}s" if sample_mode else "_tracking"
+    output_dir = video_path.parent / f"{video_path.stem}{suffix}"
     output_dir.mkdir(parents=True, exist_ok=True)
     roi_path = args.roi.expanduser().resolve() if args.roi else output_dir / "rink_roi.json"
 
@@ -290,7 +296,9 @@ def main() -> int:
                 cap.release()
                 raise SystemExit("Could not read the first frame.")
             polygon = load_or_draw_roi(first_frame, roi_path, False)
-    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+    start_frame = min(frame_count - 1, int(args.start_seconds * fps)) if fps > 0 else 0
+    max_frames = int(args.duration_seconds * fps) if sample_mode and fps > 0 else frame_count
+    cap.set(cv2.CAP_PROP_POS_FRAMES, start_frame)
 
     csv_path = output_dir / "player_tracks.csv"
     preview_path = output_dir / "tracking_preview.mp4"
@@ -316,7 +324,7 @@ def main() -> int:
         with csv_path.open("w", newline="", encoding="utf-8") as csv_file:
             csv_writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
             csv_writer.writeheader()
-            while True:
+            while frame_index < max_frames:
                 ok, frame = cap.read()
                 if not ok:
                     break
@@ -379,8 +387,8 @@ def main() -> int:
                             cv2.FONT_HERSHEY_SIMPLEX, 0.65, color, 2, cv2.LINE_AA
                         )
                         csv_writer.writerow({
-                            "frame": frame_index,
-                            "video_seconds": frame_index / fps if fps > 0 else "",
+                            "frame": start_frame + frame_index,
+                            "video_seconds": (start_frame + frame_index) / fps if fps > 0 else "",
                             "track_id": track_id if track_id is not None else "",
                             "confidence": confidence,
                             "x1_px": x1, "y1_px": y1, "x2_px": x2, "y2_px": y2,
@@ -405,7 +413,7 @@ def main() -> int:
         cap.release()
         writer.release()
 
-    print(f"Processed frames: {frame_index}")
+    print(f"Processed frames: {frame_index} (video starts at {args.start_seconds:.1f}s)")
     print(f"Filtered track rows written: {rows_written}")
     print(f"CSV: {csv_path}")
     print(f"Preview: {preview_path}")
