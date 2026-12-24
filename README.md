@@ -172,6 +172,31 @@ The script creates a `<video-name>_tracking` folder beside the input video conta
 
 Start with the existing 720p broadcast footage. Review the preview before trusting the CSV. Track IDs are temporary visual identities and may switch after occlusion or camera cuts; they are not NHL player IDs. Rink calibration and team/player identification are later steps.
 
+## Hockey-specific CV detector test
+
+The next CV benchmark uses the pretrained [Hockey-Vision player model](https://huggingface.co/AlexRHaigh/Hockey-Vision), trained on NHL broadcast footage. It detects both teams' skaters, goalies, and referees, rather than treating every visible person as a generic COCO person. The model weights are downloaded locally and are not committed to this repository.
+
+Download the player weights once:
+
+```powershell
+py -m pip install -U huggingface_hub
+hf download AlexRHaigh/Hockey-Vision new_player_model.pt --local-dir cv_tracking/models
+```
+
+Run a 15-second sample (default start is 3:30):
+
+```powershell
+py .\cv_tracking\track_hockey_players.py "C:\path\to\game.mp4"
+```
+
+To test another part of the game:
+
+```powershell
+py .\cv_tracking\track_hockey_players.py "C:\path\to\game.mp4" --start-seconds 330 --duration-seconds 15
+```
+
+The script writes a separate `<video-name>_hockey_model_<start>s` folder with an annotated MP4, a still screenshot, and a CSV containing track ID, model class, confidence, and bounding box. Referees are labelled separately from skaters and goalies. This is a detector/tracker benchmark, not a verified identity system; tracking IDs can still switch after occlusions and camera cuts.
+
 ## Local NHL API proxy
 
 `nhl_api_server.py` uses only the Python standard library. It serves the project folder and proxies these requests to the NHL web API:
