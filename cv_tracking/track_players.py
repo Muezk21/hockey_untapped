@@ -313,6 +313,7 @@ def main() -> int:
     model = YOLO(args.model)
     frame_index = 0
     rows_written = 0
+    sample_snapshot = None
     fieldnames = [
         "frame", "video_seconds", "track_id", "confidence",
         "x1_px", "y1_px", "x2_px", "y2_px",
@@ -405,6 +406,8 @@ def main() -> int:
                     (20, height - 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 0), 2, cv2.LINE_AA
                 )
                 writer.write(annotated)
+                if sample_mode and sample_snapshot is None and frame_index >= max(0, max_frames // 2):
+                    sample_snapshot = annotated.copy()
                 frame_index += 1
                 if frame_index % 300 == 0:
                     print(f"Processed {frame_index}/{frame_count or '?'} frames...")
@@ -417,6 +420,10 @@ def main() -> int:
     print(f"Filtered track rows written: {rows_written}")
     print(f"CSV: {csv_path}")
     print(f"Preview: {preview_path}")
+    if sample_mode and sample_snapshot is not None:
+        snapshot_path = output_dir / "preview_sample.jpg"
+        cv2.imwrite(str(snapshot_path), sample_snapshot)
+        print(f"Sample screenshot: {snapshot_path}")
     print(f"Filter mode: {filter_mode}")
     if filter_mode == "roi":
         print(f"ROI: {roi_path}")
