@@ -179,7 +179,7 @@ The next CV benchmark uses the pretrained [Hockey-Vision player model](https://h
 Download the player weights once:
 
 ```powershell
-py -m pip install -U huggingface_hub
+py -m pip install -U ultralytics opencv-python huggingface_hub
 hf download AlexRHaigh/Hockey-Vision new_player_model.pt --local-dir cv_tracking/models
 ```
 
