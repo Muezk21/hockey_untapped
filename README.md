@@ -355,3 +355,16 @@ In the image window, click at least four clearly identifiable rink landmarks spr
 The script writes `rink_calibration.json`, `rink_calibration_preview.jpg`, and `hockey_player_tracks_rink_coordinates.csv` beside the input tracking CSV by default. Review the landmark preview and reprojection error before using the mapped coordinates.
 
 **Important:** this is a planar homography, not camera-motion compensation. It is valid only for the same camera angle, zoom, and framing as the calibration frame. Do not apply one calibration across a camera pan, zoom, tilt, or cut; split the video into stable camera segments and calibrate each segment separately. Mapped coordinates outside rink bounds or high landmark error indicate a bad calibration or an invalid camera view.
+
+
+### Visualize calibrated player movement
+
+After calibration, render the mapped player tracks on a top-down rink. The video shows each detected player's current position and a short movement trail; labels are temporary tracker IDs, not player identities.
+
+```powershell
+py .\\cv_tracking\\plot_rink_tracks.py "Video Clips\\Hockey_Untapped_testclip_2026-12-23_hockey_model_120s\\hockey_player_tracks_rink_coordinates.csv"
+```
+
+By default, the script writes `rink_tracking_visualization.mp4` and a first-frame still image beside the mapped CSV. The movement trail is two seconds long. You can change it with `--trail-seconds 3`. To render only a portion of the sample, use `--start-seconds 125 --duration-seconds 5`.
+
+The rink plot is a diagnostic visualization, not a new source of tracking accuracy. Review it for impossible positions, abrupt jumps, track-ID switches, and players moving in ways that do not match the video. The visualization uses the rink calibration exactly as supplied; camera movement still requires a new calibration.
