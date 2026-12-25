@@ -338,3 +338,20 @@ For project metric definitions and research notes, see:
 - [Metrics definitions](Metrics%20definitions.txt)
 - [Insights](Insights.txt)
 - [Future ideas](Brainstorming%20Future%20Ideas.txt)
+
+
+### Hockey player tracking and rink-coordinate calibration
+
+The hockey-specific detector is in `cv_tracking/track_hockey_players.py`. Its track IDs are temporary tracker IDs, not verified player identities.
+
+After generating a short tracking sample, calibrate the image plane to rink coordinates:
+
+```powershell
+py .\cv_tracking\calibrate_rink.py "Video Clips\Hockey_Untapped_testclip_2026-12-23.mp4" "Video Clips\Hockey_Untapped_testclip_2026-12-23_hockey_model_120s\hockey_player_tracks.csv" --frame-seconds 122
+```
+
+In the image window, click at least four clearly identifiable rink landmarks spread across the visible ice, then press Enter. In the terminal, enter each corresponding rink coordinate as `X,Y` in feet. Coordinate origin is rink center; X runs along the 200 ft length (-100 to 100), and Y across the 85 ft width (-42.5 to 42.5). Useful NHL reference points include center dot (0,0), blue-line/boards intersections (X = -25 or 25, Y = +/-42.5), and faceoff dots (X = -69 or 69, Y = +/-22).
+
+The script writes `rink_calibration.json`, `rink_calibration_preview.jpg`, and `hockey_player_tracks_rink_coordinates.csv` beside the input tracking CSV by default. Review the landmark preview and reprojection error before using the mapped coordinates.
+
+**Important:** this is a planar homography, not camera-motion compensation. It is valid only for the same camera angle, zoom, and framing as the calibration frame. Do not apply one calibration across a camera pan, zoom, tilt, or cut; split the video into stable camera segments and calibrate each segment separately. Mapped coordinates outside rink bounds or high landmark error indicate a bad calibration or an invalid camera view.
